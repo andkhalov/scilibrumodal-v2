@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "scilibrumodal (v2)"
+message: "If you use this dataset, please cite it."
+type: dataset
+authors:
+  - family-names: "Khalov"
+    given-names: "Andrey"
+version: "1.0.0"
+date-released: "2025-12-14"
+repository-code: "https://github.com/andkhalov/scilibrumodal-v2"
+url: "https://scilibrumodal-v2.object.pscloud.io/"
+keywords:
+  - "dataset"
+  - "multimodal"
+  - "formal methods"
+  - "information retrieval"
+license: "CC-BY-4.0"

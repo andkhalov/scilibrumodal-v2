@@ -1,0 +1,8 @@
+#
+# Optional dependencies for training-time image batching utilities.
+# Base loader deps are in loader/requirements.txt
+#
+numpy>=1.24.0
+# Install torch separately for your platform:
+#   https://pytorch.org/get-started/locally/
+

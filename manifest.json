@@ -1,0 +1,24 @@
+{
+  "name": "scilibrumodal (v2)",
+  "version": "1.0.0",
+  "rows": 789863,
+  "features": [
+    "informal_statement_en",
+    "formal_statement",
+    "informal_statement_ru",
+    "formula_md",
+    "formula_md_illustration",
+    "keywords_en",
+    "keywords_ru",
+    "source",
+    "row_id"
+  ],
+  "storage": {
+    "type": "s3_public",
+    "endpoint": "https://scilibrumodal-v2.object.pscloud.io/",
+    "path": ""
+  },
+  "notes": [
+    "v2 ships formula images as PNG files in img.tar.zst (extract into img/ for training)."
+  ]
+}

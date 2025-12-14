@@ -1,0 +1,21 @@
+# macOS artifacts
+.DS_Store
+
+# Dataset files (large) should not be committed
+data/scilibrumodal-v2-data/
+
+# Allow keeping README in data/
+!data/README.md
+
+# Common Python artifacts
+__pycache__/
+*.py[cod]
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.env
+
+
