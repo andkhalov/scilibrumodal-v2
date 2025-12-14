@@ -60,20 +60,20 @@ The GitHub repository contains **metadata + loader** only.
 
 Download the dataset into:
 
-data/
-└── scilibrumodal-v2-data
-    │
-    ├── train/
-    │   ├── data-00000-of-00002.arrow
-    │   ├── data-00001-of-00002.arrow
-    │   ├── dataset_info.json
-    │   └── state.json
-    │
-    ├── img.tar.zst
-    └── img/                       # created after extraction (see below)
-        ├── herald_statements_row303253.png
-        ├── atlas_statements_row12177.png
-        └── ...
+data/  
+└── scilibrumodal-v2-data  
+    │  
+    ├── train/  
+    │   ├── data-00000-of-00002.arrow  
+    │   ├── data-00001-of-00002.arrow  
+    │   ├── dataset_info.json  
+    │   └── state.json  
+    │  
+    ├── img.tar.zst  
+    └── img/                       # created after extraction (see below)  
+        ├── herald_statements_row303253.png  
+        ├── atlas_statements_row12177.png  
+        └── ...  
 
     ---
 
