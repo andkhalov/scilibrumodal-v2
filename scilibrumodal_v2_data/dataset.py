@@ -39,6 +39,29 @@ SRC_ID2TABLE: Dict[int, str] = {
     1: "atlas_statements",
 }
 
+def resolve_data_dir(data_dir: Optional[str | Path] = None) -> Path:
+    """
+    Resolve where dataset lives (or should be downloaded to).
+
+    Priority:
+      1) explicit data_dir
+      2) SCILIBRUMODAL_V2_DATA_DIR env (non-empty)
+      3) ./data/scilibrumodal-v2-data if exists (repo layout)
+      4) ~/.cache/scilibrumodal_v2_data/scilibrumodal-v2-data
+    """
+    if data_dir is not None:
+        return Path(data_dir)
+
+    env = os.environ.get("SCILIBRUMODAL_V2_DATA_DIR")
+    if env and str(env).strip():
+        return Path(env)
+
+    repo_guess = Path.cwd() / "data" / "scilibrumodal-v2-data"
+    if repo_guess.exists():
+        return repo_guess
+
+    return Path.home() / ".cache" / "scilibrumodal_v2_data" / "scilibrumodal-v2-data"
+
 
 def get_image_filename(source: int, row_id: int) -> str:
     table = SRC_ID2TABLE.get(int(source))
@@ -288,6 +311,7 @@ def unpack_images(
 
     t0 = time.time()
     extracted = 0
+    skipped_appledouble = 0
     extracted_names: set[str] = set()
     with open(archive, "rb") as fh:
         dctx = zstd.ZstdDecompressor()
@@ -299,6 +323,10 @@ def unpack_images(
                     # Flatten: always write to out_dir/<basename>. This guarantees loader can find files.
                     basename = Path(member.name).name
                     if not basename:
+                        continue
+                    # Skip macOS AppleDouble / metadata files that may exist inside tar
+                    if basename.startswith("._") or basename == ".DS_Store":
+                        skipped_appledouble += 1
                         continue
                     if only_filenames is not None and basename not in only_filenames:
                         continue
@@ -320,7 +348,7 @@ def unpack_images(
 
     if verbose:
         dt = time.time() - t0
-        print(f"[ok] unpack done extracted={extracted} in {dt:.1f}s")
+        print(f"[ok] unpack done extracted={extracted} skipped_appledouble={skipped_appledouble} in {dt:.1f}s")
 
     if verify:
         if only_filenames is not None:
@@ -501,19 +529,7 @@ def scilibrumodal_v2_data(
       ds = scilibrumodal_v2_data(data_dir="./data/scilibrumodal-v2-data")
       ds = scilibrumodal_v2_data(images_mode="path", images_dir="./data/scilibrumodal-v2-data/img")
     """
-    if data_dir is None:
-        env = os.environ.get("SCILIBRUMODAL_V2_DATA_DIR")
-        if env:
-            data_dir = env
-        else:
-            # Prefer local repo layout if present; else use cache.
-            repo_guess = Path.cwd() / "data" / "scilibrumodal-v2-data"
-            if repo_guess.exists():
-                data_dir = repo_guess
-            else:
-                data_dir = Path.home() / ".cache" / "scilibrumodal_v2_data" / "scilibrumodal-v2-data"
-
-    data_dir = Path(data_dir)
+    data_dir = resolve_data_dir(data_dir)
     if not data_dir.exists():
         if not download:
             raise FileNotFoundError(
@@ -599,8 +615,9 @@ def prepare_scilibrumodal_v2(
       - load dataset with/without images, with optional column filtering
       - print info + show one random sample (optional)
     """
+    resolved_dir = resolve_data_dir(data_dir)
     ds = scilibrumodal_v2_data(
-        data_dir=data_dir,
+        data_dir=resolved_dir,
         download=download,
         with_images=with_images,
         images_mode=images_mode,
@@ -611,9 +628,7 @@ def prepare_scilibrumodal_v2(
         verbose=verbose,
     )
     if print_info:
-        ddir = Path(data_dir) if data_dir is not None else Path(os.environ.get("SCILIBRUMODAL_V2_DATA_DIR", ""))
-        if ddir:
-            print(dataset_info(ddir))
+        print(dataset_info(resolved_dir))
     if show:
         show_sample(ds, idx=show_idx, show_image=with_images and images_mode == "pil")
     return ds
