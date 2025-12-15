@@ -13,12 +13,19 @@ authors = [{ name = "scilibrumodal-v2" }]
 dependencies = [
   "datasets>=2.12.0",
   "Pillow>=9.0.0",
+  "zstandard>=0.22.0",
 ]
 
 [project.optional-dependencies]
 train = [
   "numpy>=1.24.0",
 ]
+
+[project.scripts]
+scilibrumodal-v2-unpack-images = "scilibrumodal_v2_data.cli:unpack_images_main"
+scilibrumodal-v2-delete-unpacked = "scilibrumodal_v2_data.cli:delete_unpacked_main"
+scilibrumodal-v2-info = "scilibrumodal_v2_data.cli:info_main"
+scilibrumodal-v2-show-sample = "scilibrumodal_v2_data.cli:show_sample_main"
 
 [tool.setuptools]
 packages = ["scilibrumodal_v2_data"]

@@ -13,6 +13,14 @@ from .dataset import (
     get_image_filename,
     SRC_ID2TABLE,
     ScilibrumodalV2Data,
+    ensure_scilibrumodal_v2_local,
+    unpack_images,
+    delete_unpacked_images,
+    delete_unpacked,
+    dataset_info,
+    info,
+    show_sample,
+    prepare_scilibrumodal_v2,
 )
 from .collate import FlomCollator
 
@@ -23,6 +31,14 @@ __all__ = [
     "get_image_filename",
     "SRC_ID2TABLE",
     "ScilibrumodalV2Data",
+    "ensure_scilibrumodal_v2_local",
+    "unpack_images",
+    "delete_unpacked_images",
+    "delete_unpacked",
+    "dataset_info",
+    "info",
+    "show_sample",
+    "prepare_scilibrumodal_v2",
     "FlomCollator",
 ]
 

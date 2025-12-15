@@ -7,6 +7,10 @@ from typing import Any, Dict, List, Literal, Optional
 import os
 import urllib.request
 import xml.etree.ElementTree as ET
+import random
+import shutil
+import tarfile
+import time
 
 from datasets import Dataset, DatasetDict, load_from_disk
 
@@ -176,11 +180,13 @@ def _download_file(url: str, dst: Path) -> None:
     tmp = dst.with_suffix(dst.suffix + ".part")
     with urllib.request.urlopen(url) as r:  # noqa: S310
         with open(tmp, "wb") as f:
+            done = 0
             while True:
                 chunk = r.read(8 * 1024 * 1024)
                 if not chunk:
                     break
                 f.write(chunk)
+                done += len(chunk)
     os.replace(tmp, dst)
 
 
@@ -189,6 +195,7 @@ def ensure_scilibrumodal_v2_local(
     *,
     endpoint: str = "https://scilibrumodal-v2.object.pscloud.io/",
     expected: Optional[list[str]] = None,
+    verbose: bool = True,
 ) -> Path:
     """
     Ensure core dataset files exist locally; downloads missing or size-mismatched files.
@@ -216,10 +223,239 @@ def ensure_scilibrumodal_v2_local(
         if want is None:
             raise RuntimeError(f"Remote key missing in bucket listing: {rp!r}")
         if have == want:
+            if verbose:
+                print(f"[ok] {rp} (already) size={have}")
             continue
+        if verbose:
+            why = "missing" if have is None else f"size_mismatch local={have} remote={want}"
+            print(f"[download] {rp} -> {dst} ({why})")
         _download_file(endpoint.rstrip("/") + "/" + rp, dst)
+        if verbose:
+            print(f"[ok] {rp} (downloaded) size={dst.stat().st_size}")
 
     return out_dir
+
+
+def unpack_images(
+    data_dir: str | Path,
+    *,
+    archive_name: str = "img.tar.zst",
+    out_subdir: str = "img",
+    force: bool = False,
+    verify: bool = True,
+    only_filenames: Optional[set[str]] = None,
+    limit: Optional[int] = None,
+    verbose: bool = True,
+) -> Path:
+    """
+    Unpack img.tar.zst into img/ using python (zstandard + tarfile).
+
+    Args:
+        data_dir: dataset root dir containing img.tar.zst
+        archive_name: archive filename
+        out_subdir: output directory name (default 'img')
+        force: if True, deletes existing out_dir before extracting
+        verify: if True, checks at least one extracted file exists
+        limit: if set, extract only first N files (useful for quick HOT_TEST)
+        verbose: prints progress
+    """
+    data_dir = Path(data_dir)
+    archive = data_dir / archive_name
+    out_dir = data_dir / out_subdir
+
+    if not archive.exists():
+        raise FileNotFoundError(f"Archive not found: {str(archive)!r}")
+
+    if out_dir.exists() and force:
+        if verbose:
+            print(f"[delete] removing existing {out_dir}")
+        shutil.rmtree(out_dir)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        import zstandard as zstd  # type: ignore
+    except Exception as e:  # pragma: no cover
+        raise RuntimeError(
+            "zstandard is required to unpack images. Install: pip install zstandard"
+        ) from e
+
+    if only_filenames is not None and len(only_filenames) == 0:
+        raise ValueError("only_filenames was provided but empty.")
+
+    if verbose:
+        print(f"[unpack] {archive} -> {out_dir}")
+
+    t0 = time.time()
+    extracted = 0
+    extracted_names: set[str] = set()
+    with open(archive, "rb") as fh:
+        dctx = zstd.ZstdDecompressor()
+        with dctx.stream_reader(fh) as reader:
+            with tarfile.open(fileobj=reader, mode="r|") as tf:
+                for member in tf:
+                    if not member.isfile():
+                        continue
+                    # Flatten: always write to out_dir/<basename>. This guarantees loader can find files.
+                    basename = Path(member.name).name
+                    if not basename:
+                        continue
+                    if only_filenames is not None and basename not in only_filenames:
+                        continue
+                    src = tf.extractfile(member)
+                    if src is None:
+                        continue
+                    dst = out_dir / basename
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    with open(dst, "wb") as f:
+                        shutil.copyfileobj(src, f, length=8 * 1024 * 1024)
+                    extracted += 1
+                    extracted_names.add(basename)
+                    if verbose and (extracted <= 3 or extracted % 50000 == 0):
+                        print(f"[unpack] extracted={extracted}")
+                    if only_filenames is not None and extracted_names.issuperset(only_filenames):
+                        break
+                    if limit is not None and extracted >= int(limit):
+                        break
+
+    if verbose:
+        dt = time.time() - t0
+        print(f"[ok] unpack done extracted={extracted} in {dt:.1f}s")
+
+    if verify:
+        if only_filenames is not None:
+            missing = [n for n in sorted(only_filenames) if not (out_dir / n).exists()]
+            if missing:
+                raise RuntimeError(f"Unpack verification failed: missing {len(missing)} files, e.g. {missing[:5]}")
+        else:
+            # verify at least one png exists (flat)
+            any_png = any(p.name.lower().endswith(".png") for p in out_dir.iterdir())
+            if not any_png:
+                raise RuntimeError(f"Unpack verification failed: no .png found in {out_dir}")
+        if verbose:
+            print(f"[ok] verify: pngs exist in {out_dir}")
+
+    return out_dir
+
+
+def delete_unpacked_images(
+    data_dir: str | Path,
+    *,
+    out_subdir: str = "img",
+    verbose: bool = True,
+) -> None:
+    data_dir = Path(data_dir)
+    out_dir = data_dir / out_subdir
+    if not out_dir.exists():
+        if verbose:
+            print(f"[ok] nothing to delete: {out_dir} not found")
+        return
+    if verbose:
+        print(f"[delete] {out_dir}")
+    shutil.rmtree(out_dir)
+    if verbose:
+        print("[ok] deleted")
+
+
+def delete_unpacked(data_dir: str | Path, *, verbose: bool = True) -> None:
+    """Alias for delete_unpacked_images()."""
+    delete_unpacked_images(data_dir, verbose=verbose)
+
+
+def dataset_info(
+    data_dir: str | Path,
+    *,
+    endpoint: str = "https://scilibrumodal-v2.object.pscloud.io/",
+    check_images: bool = True,
+    full_image_scan: bool = False,
+) -> dict[str, Any]:
+    """
+    Return quick dataset statistics. By default does NOT scan all images (too slow).
+    """
+    data_dir = Path(data_dir)
+    dsd = load_scilibrumodal_v2(str(data_dir), images=None, normalize=False)
+    train = dsd["train"]
+    rows = int(train.num_rows)
+    cols = list(train.features.keys())
+
+    info: dict[str, Any] = {
+        "data_dir": str(data_dir),
+        "rows": rows,
+        "columns": cols,
+        "s3_endpoint": endpoint,
+        "has_archive": (data_dir / "img.tar.zst").exists(),
+        "images_dir": str(data_dir / "img"),
+        "images_unpacked": (data_dir / "img").exists(),
+    }
+
+    if check_images:
+        img_dir = data_dir / "img"
+        if img_dir.exists():
+            if full_image_scan:
+                n = 0
+                for _ in img_dir.iterdir():
+                    n += 1
+                info["images_count"] = n
+            else:
+                # cheap verification: check existence for a few samples
+                idxs = [0, rows // 2, rows - 1] if rows >= 3 else list(range(rows))
+                ok = 0
+                miss = 0
+                for i in idxs:
+                    r = train[int(i)]
+                    p = img_dir / get_image_filename(int(r["source"]), int(r["row_id"]))
+                    if p.exists():
+                        ok += 1
+                    else:
+                        miss += 1
+                info["images_check_samples"] = {"checked": len(idxs), "ok": ok, "missing": miss}
+
+    return info
+
+
+def info(data_dir: str | Path, *, full_image_scan: bool = False) -> dict[str, Any]:
+    """Alias for dataset_info() with sane defaults."""
+    d = dataset_info(data_dir, full_image_scan=full_image_scan)
+    print(d)
+    return d
+
+
+def show_sample(
+    ds: Dataset,
+    *,
+    idx: Optional[int] = None,
+    show_image: bool = True,
+    image_key: str = "image",
+) -> dict[str, Any]:
+    """
+    Print (and optionally display) one sample.
+    """
+    if idx is None:
+        idx = random.randint(0, max(0, len(ds) - 1))
+    item = ds[int(idx)]
+    print(f"[sample] idx={idx}")
+    for k in sorted(item.keys()):
+        v = item[k]
+        if k == image_key and show_image and v is not None:
+            print(f"  - {k}: <image> {getattr(v, 'size', None)} {getattr(v, 'mode', None)}")
+        else:
+            s = str(v)
+            if len(s) > 240:
+                s = s[:240] + " ..."
+            print(f"  - {k}: {s}")
+
+    if show_image and image_key in item and item[image_key] is not None:
+        try:
+            from IPython.display import display  # type: ignore
+            display(item[image_key])
+        except Exception:
+            # fall back to PIL.Image.show() (may not work in headless)
+            try:
+                item[image_key].show()
+            except Exception:
+                pass
+
+    return item
 
 
 def scilibrumodal_v2_data(
@@ -227,9 +463,17 @@ def scilibrumodal_v2_data(
     data_dir: Optional[str | Path] = None,
     split: Literal["train"] = "train",
     download: bool = False,
-    images_mode: Optional[Literal["pil", "path"]] = None,
+    with_images: bool = False,
+    images_mode: Literal["pil", "path"] = "pil",
     images_dir: Optional[str | Path] = None,
     normalize: bool = True,
+    fields: Optional[list[str]] = None,
+    auto_unpack_images: Optional[bool] = None,
+    unpack_force: bool = False,
+    verify_images: bool = True,
+    verify_images_samples: int = 3,
+    verify_images_strategy: Literal["head", "spread"] = "head",
+    verbose: bool = True,
 ) -> Dataset:
     """
     One-liner dataset access.
@@ -258,15 +502,101 @@ def scilibrumodal_v2_data(
                 f"Dataset directory not found: {str(data_dir)!r}. "
                 f"Pass data_dir=..., or set download=True, or set SCILIBRUMODAL_V2_DATA_DIR."
             )
-        ensure_scilibrumodal_v2_local(data_dir)
+        ensure_scilibrumodal_v2_local(data_dir, verbose=verbose)
 
     images = None
-    if images_mode is not None:
+    if with_images:
         if images_dir is None:
             images_dir = data_dir / "img"
         images = ImageLoadingConfig(image_root=Path(images_dir), mode=images_mode)
+        # Ensure unpacked images exist (optionally auto-unpack)
+        if not Path(images_dir).exists():
+            if auto_unpack_images is None:
+                auto_unpack_images = True
+            if auto_unpack_images:
+                unpack_images(data_dir, force=unpack_force, verbose=verbose)
+            else:
+                if verbose:
+                    print(f"[need unpack] images_dir not found: {images_dir}")
+                    print("[hint] call unpack_images(data_dir) first, or pass auto_unpack_images=True")
+                raise FileNotFoundError(f"Unpacked images directory not found: {str(images_dir)!r}")
+        if auto_unpack_images is None:
+            auto_unpack_images = False
 
     dsd = load_scilibrumodal_v2(str(data_dir), images=images, normalize=normalize)
-    return dsd[split]
+    ds = dsd[split]
+
+    if with_images and verify_images:
+        img_root = Path(images_dir) if images_dir is not None else (data_dir / "img")
+        # Verify using raw rows (no image transform) to avoid opening PIL images during checks.
+        raw = load_scilibrumodal_v2(str(data_dir), images=None, normalize=False)[split]
+        n = max(1, int(verify_images_samples))
+        if verify_images_strategy == "spread":
+            idxs = [0, len(raw) // 2, max(0, len(raw) - 1)][:n]
+        else:
+            idxs = list(range(min(n, len(raw))))
+        missing = 0
+        for i in idxs:
+            r = raw[int(i)]
+            fname = get_image_filename(int(r["source"]), int(r["row_id"]))
+            if not (img_root / fname).exists():
+                missing += 1
+        if missing:
+            raise RuntimeError(
+                f"Image verification failed: {missing}/{len(idxs)} sample images are missing under {img_root}. "
+                f"Re-run unpack_images(data_dir) or set verify_images=False."
+            )
+
+    if fields is not None:
+        keep = set(fields)
+        # if with_images, keep image/image_path fields too
+        if with_images:
+            keep.add("image" if images_mode == "pil" else "image_path")
+        # silently ignore unknown keys
+        drop = [c for c in ds.column_names if c not in keep]
+        if drop:
+            ds = ds.remove_columns(drop)
+    return ds
+
+
+def prepare_scilibrumodal_v2(
+    *,
+    data_dir: Optional[str | Path] = None,
+    download: bool = True,
+    unpack: bool = True,
+    show: bool = True,
+    print_info: bool = True,
+    with_images: bool = True,
+    images_mode: Literal["pil", "path"] = "pil",
+    images_dir: Optional[str | Path] = None,
+    normalize: bool = True,
+    fields: Optional[list[str]] = None,
+    verbose: bool = True,
+) -> Dataset:
+    """
+    One-call "battle ready" setup:
+      - ensure files are downloaded (S3) if needed
+      - unpack images if needed
+      - load dataset with/without images, with optional column filtering
+      - print info + show one random sample (optional)
+    """
+    ds = scilibrumodal_v2_data(
+        data_dir=data_dir,
+        download=download,
+        with_images=with_images,
+        images_mode=images_mode,
+        images_dir=images_dir,
+        normalize=normalize,
+        fields=fields,
+        auto_unpack_images=unpack if with_images else False,
+        verbose=verbose,
+    )
+    if print_info:
+        ddir = Path(data_dir) if data_dir is not None else Path(os.environ.get("SCILIBRUMODAL_V2_DATA_DIR", ""))
+        if ddir:
+            print(dataset_info(ddir))
+    if show:
+        show_sample(ds, show_image=with_images and images_mode == "pil")
+    return ds
 
 
