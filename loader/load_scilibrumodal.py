@@ -69,14 +69,8 @@ def load_scilibrumodal_v2(
     else:
         dsd = DatasetDict({"train": ds})
 
-    if normalize:
-        def _map(row):
-            row["keywords_en"] = _normalize_keywords(row.get("keywords_en"))
-            row["keywords_ru"] = _normalize_keywords(row.get("keywords_ru"))
-            return row
-
-        dsd = dsd.map(_map, desc="Normalizing keywords", num_proc=1)
-
+    # NOTE: normalization is done lazily via with_transform (no full-dataset .map())
+    # to keep the "one-liner load" fast.
     if images is not None:
         root = Path(images.image_root)
         mode = images.mode
@@ -85,31 +79,40 @@ def load_scilibrumodal_v2(
         if mode == "pil" and Image is None:
             raise RuntimeError("PIL is not available. Install Pillow or use ImageLoadingConfig(mode='path').")
 
-        def _transform(batch):
-            # batch-wise for performance; keep deterministic order
-            sources = batch["source"]
-            row_ids = batch["row_id"]
+    def _transform(batch):
+        if normalize:
+            if "keywords_en" in batch:
+                batch["keywords_en"] = [_normalize_keywords(x) for x in batch["keywords_en"]]
+            if "keywords_ru" in batch:
+                batch["keywords_ru"] = [_normalize_keywords(x) for x in batch["keywords_ru"]]
 
-            if mode == "path":
-                paths = []
-                for s, r in zip(sources, row_ids):
-                    fname = get_image_filename(int(s), int(r))
-                    paths.append(str(root / fname))
-                batch["image_path"] = paths
-                return batch
-
-            # mode == "pil"
-            imgs = []
-            for s, r in zip(sources, row_ids):
-                fname = get_image_filename(int(s), int(r))
-                p = root / fname
-                img = Image.open(p)  # type: ignore[misc]
-                if convert:
-                    img = img.convert(convert)
-                imgs.append(img)
-            batch["image"] = imgs
+        if images is None:
             return batch
 
+        sources = batch["source"]
+        row_ids = batch["row_id"]
+
+        if images.mode == "path":
+            paths = []
+            for s, r in zip(sources, row_ids):
+                fname = get_image_filename(int(s), int(r))
+                paths.append(str(Path(images.image_root) / fname))
+            batch["image_path"] = paths
+            return batch
+
+        # images.mode == "pil"
+        imgs = []
+        for s, r in zip(sources, row_ids):
+            fname = get_image_filename(int(s), int(r))
+            p = Path(images.image_root) / fname
+            img = Image.open(p)  # type: ignore[misc]
+            if images.convert:
+                img = img.convert(images.convert)
+            imgs.append(img)
+        batch["image"] = imgs
+        return batch
+
+    if normalize or images is not None:
         dsd = dsd.with_transform(_transform)
 
     return dsd

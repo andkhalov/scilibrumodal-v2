@@ -1,5 +1,34 @@
 # scilibrumodal (v2)
 
+## One-liner usage (Colab / Docker)
+
+Install:
+
+```bash
+pip install -U "scilibrumodal-v2-data[train]"
+```
+
+Load dataset in one line (auto-downloads core files into cache if missing):
+
+```python
+from scilibrumodal_v2_data import scilibrumodal_v2_data
+ds = scilibrumodal_v2_data(download=True)
+```
+
+Training-style collator:
+
+```python
+from scilibrumodal_v2_data import FlomCollator
+collator = FlomCollator(tokenizer=tokenizer, max_length=MAX_LEN)
+```
+
+## Local repo quick start
+
+```bash
+pip install -e ".[train]"
+python HOT_TEST/run_hot_test.py
+```
+
 The **scilibrumodal (v2)** combines mathematical statements, LaTeX formulas, and their rendered PNG representations from two independent sources:
 
 - `Herald Statements` (`source = 0`)
