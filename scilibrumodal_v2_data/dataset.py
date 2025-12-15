@@ -46,8 +46,7 @@ def resolve_data_dir(data_dir: Optional[str | Path] = None) -> Path:
     Priority:
       1) explicit data_dir
       2) SCILIBRUMODAL_V2_DATA_DIR env (non-empty)
-      3) ./data/scilibrumodal-v2-data if exists (repo layout)
-      4) ~/.cache/scilibrumodal_v2_data/scilibrumodal-v2-data
+      3) ./data/scilibrumodal-v2-data (default)
     """
     if data_dir is not None:
         return Path(data_dir)
@@ -56,11 +55,8 @@ def resolve_data_dir(data_dir: Optional[str | Path] = None) -> Path:
     if env and str(env).strip():
         return Path(env)
 
-    repo_guess = Path.cwd() / "data" / "scilibrumodal-v2-data"
-    if repo_guess.exists():
-        return repo_guess
-
-    return Path.home() / ".cache" / "scilibrumodal_v2_data" / "scilibrumodal-v2-data"
+    # Default: keep everything local under ./data (nice for Docker volume mounts and local runs)
+    return Path.cwd() / "data" / "scilibrumodal-v2-data"
 
 
 def get_image_filename(source: int, row_id: int) -> str:

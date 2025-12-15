@@ -13,6 +13,7 @@ Fully battle-ready one-call setup (downloads from S3, unpacks images, verifies, 
 ```python
 from scilibrumodal_v2_data import prepare_scilibrumodal_v2
 torch_ds = prepare_scilibrumodal_v2(
+    data_dir="./data/scilibrumodal-v2-data",  # default (can override to /data in Docker or Drive in Colab)
     download=True,
     unpack=True,
     with_images=True,
