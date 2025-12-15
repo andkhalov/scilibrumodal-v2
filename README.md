@@ -5,14 +5,20 @@
 Install:
 
 ```bash
-pip install -U "scilibrumodal-v2-data[train]"
+pip install -U "git+https://github.com/andkhalov/scilibrumodal-v2.git"
 ```
 
-Load dataset in one line (auto-downloads core files into cache if missing):
+Fully battle-ready one-call setup (downloads from S3, unpacks images, verifies, prints info, shows a sample):
 
 ```python
-from scilibrumodal_v2_data import scilibrumodal_v2_data
-ds = scilibrumodal_v2_data(download=True)
+from scilibrumodal_v2_data import prepare_scilibrumodal_v2
+torch_ds = prepare_scilibrumodal_v2(
+    download=True,
+    unpack=True,
+    with_images=True,
+    images_mode="pil",
+    fields=["informal_statement_ru", "formula_md", "source", "row_id", "keywords_ru"],
+)
 ```
 
 Training-style collator:
@@ -22,11 +28,20 @@ from scilibrumodal_v2_data import FlomCollator
 collator = FlomCollator(tokenizer=tokenizer, max_length=MAX_LEN)
 ```
 
+CLI helpers:
+
+```bash
+scilibrumodal-v2-unpack-images --data-dir ./data/scilibrumodal-v2-data
+scilibrumodal-v2-info --data-dir ./data/scilibrumodal-v2-data
+scilibrumodal-v2-show-sample --data-dir ./data/scilibrumodal-v2-data
+scilibrumodal-v2-delete-unpacked --data-dir ./data/scilibrumodal-v2-data
+```
+
 ## Local repo quick start
 
 ```bash
 pip install -e ".[train]"
-python HOT_TEST/run_hot_test.py
+python scripts/smoke_test.py --fast --cleanup
 ```
 
 The **scilibrumodal (v2)** combines mathematical statements, LaTeX formulas, and their rendered PNG representations from two independent sources:

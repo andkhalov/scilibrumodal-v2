@@ -426,13 +426,31 @@ def show_sample(
     idx: Optional[int] = None,
     show_image: bool = True,
     image_key: str = "image",
+    retries: int = 5,
 ) -> dict[str, Any]:
     """
     Print (and optionally display) one sample.
     """
-    if idx is None:
-        idx = random.randint(0, max(0, len(ds) - 1))
-    item = ds[int(idx)]
+    # If images are only partially unpacked, random sampling may hit a missing image.
+    # Make this robust by retrying on FileNotFoundError.
+    last_err: Optional[Exception] = None
+    for attempt in range(max(1, int(retries))):
+        use_idx = idx
+        if use_idx is None:
+            use_idx = random.randint(0, max(0, len(ds) - 1))
+        try:
+            item = ds[int(use_idx)]
+            idx = int(use_idx)
+            break
+        except FileNotFoundError as e:
+            last_err = e
+            if idx is not None:
+                # explicit idx requested: don't randomize away
+                raise
+            continue
+    else:
+        raise RuntimeError(f"Failed to sample an item after {retries} retries") from last_err
+
     print(f"[sample] idx={idx}")
     for k in sorted(item.keys()):
         v = item[k]
@@ -565,6 +583,7 @@ def prepare_scilibrumodal_v2(
     download: bool = True,
     unpack: bool = True,
     show: bool = True,
+    show_idx: Optional[int] = None,
     print_info: bool = True,
     with_images: bool = True,
     images_mode: Literal["pil", "path"] = "pil",
@@ -596,7 +615,7 @@ def prepare_scilibrumodal_v2(
         if ddir:
             print(dataset_info(ddir))
     if show:
-        show_sample(ds, show_image=with_images and images_mode == "pil")
+        show_sample(ds, idx=show_idx, show_image=with_images and images_mode == "pil")
     return ds
 
 
