@@ -12,7 +12,7 @@ def main():
 
     manifest = {
         "name": "scilibrumodal (v2)",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "rows": int(train.num_rows),
         "features": list(train.features.keys()),
         "storage": {

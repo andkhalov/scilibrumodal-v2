@@ -37,6 +37,7 @@ def _normalize_keywords(x: Any) -> List[str]:
 SRC_ID2TABLE: Dict[int, str] = {
     0: "herald_statements",
     1: "atlas_statements",
+    2: "mathlib_statements",
 }
 
 def resolve_data_dir(data_dir: Optional[str | Path] = None) -> Path:
@@ -227,8 +228,9 @@ def ensure_scilibrumodal_v2_local(
     expected = expected or [
         "dataset_dict.json",
         "img.tar.zst",
-        "train/data-00000-of-00002.arrow",
-        "train/data-00001-of-00002.arrow",
+        "train/data-00000-of-00003.arrow",
+        "train/data-00001-of-00003.arrow",
+        "train/data-00002-of-00003.arrow",
         "train/dataset_info.json",
         "train/state.json",
     ]

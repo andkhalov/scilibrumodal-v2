@@ -6,7 +6,7 @@ The scilibrumodal (v2) is designed for research on multilingual, multimodal and 
 
 ## Composition
 
-- **Size:** 789,863 rows
+- **Size:** 972,711 rows
 - **Unit of data:** a statement-level sample containing informal (RU/EN), formal representation, formula markup, source, ID, and keywords.
 - **Splits:** train (v2)
 
@@ -18,7 +18,7 @@ The scilibrumodal (v2) is designed for research on multilingual, multimodal and 
 - `formula_md`: Formula markup (Markdown/LaTeX text).
 - `formula_md_illustration`: Optional formula markup (fallback option).
 - `keywords_en`, `keywords_ru`: Keywords aligned with the statements.
-- `source` (integer; `0 = herald_statements`, `1 = atlas_statements`)
+- `source` (integer; `0 = herald_statements`, `1 = atlas_statements`, `2 = mathlib_statements`)
 - `row_id` (integer; used to reconstruct image filename)
 
 ## Collection process
@@ -28,6 +28,7 @@ The dataset was constructed from structured metadata and statement-level sources
 Upstream research/codebase used during preparation:
 `https://github.com/frenzymath/herald_translator`
 `https://github.com/opennetworkinglab/atlas`
+`https://github.com/leanprover-community/mathlib4`
 
 ## Intended use
 

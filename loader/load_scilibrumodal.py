@@ -28,6 +28,7 @@ def _normalize_keywords(x: Any) -> List[str]:
 SRC_ID2TABLE: Dict[int, str] = {
     0: "herald_statements",
     1: "atlas_statements",
+    2: "mathlib_statements",
 }
 
 def get_image_filename(source: int, row_id: int) -> str:

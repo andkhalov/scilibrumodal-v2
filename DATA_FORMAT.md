@@ -21,7 +21,7 @@ The dataset has the following columns:
 - `formula_md_illustration` (string)
 - `keywords_en` (string or list of strings; see Notes below)
 - `keywords_ru` (string or list of strings; see Notes below)
-- `source` (int32; `0 = herald_statements`, `1 = atlas_statements`)
+- `source` (int32; `0 = herald_statements`, `1 = atlas_statements`, `2 = mathlib_statements`)
 - `row_id` (int64; used to reconstruct the image filename)
 
 ### Notes on keywords
@@ -42,6 +42,7 @@ The dataset tables do **not** contain an `image` / `img_path` column. Image file
 
 - `herald_statements_row{row_id}.png` for `source=0`
 - `atlas_statements_row{row_id}.png` for `source=1`
+- `mathlib_statements_row{row_id}.png` for `source=2`
 
 After extracting `img.tar.zst` into `img/`, the loader can attach images on-the-fly.
 

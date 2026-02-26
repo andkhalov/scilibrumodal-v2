@@ -26,6 +26,18 @@ rclone sync \
 
 This mirrors the remote dataset directory locally.
 
+### Expected files after download
+
+```
+dataset_dict.json
+img.tar.zst
+train/data-00000-of-00003.arrow
+train/data-00001-of-00003.arrow
+train/data-00002-of-00003.arrow
+train/dataset_info.json
+train/state.json
+```
+
 ## Option B — direct HTTP download (advanced)
 
 If you need a single file download workflow, you can fetch individual files via `curl/wget`.

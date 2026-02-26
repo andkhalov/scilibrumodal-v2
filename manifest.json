@@ -1,7 +1,7 @@
 {
   "name": "scilibrumodal (v2)",
-  "version": "1.0.0",
-  "rows": 789863,
+  "version": "1.1.0",
+  "rows": 972711,
   "features": [
     "informal_statement_en",
     "formal_statement",

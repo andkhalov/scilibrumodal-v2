@@ -53,8 +53,9 @@ def main() -> int:
     expected = [
         "dataset_dict.json",
         "img.tar.zst",
-        "train/data-00000-of-00002.arrow",
-        "train/data-00001-of-00002.arrow",
+        "train/data-00000-of-00003.arrow",
+        "train/data-00001-of-00003.arrow",
+        "train/data-00002-of-00003.arrow",
         "train/dataset_info.json",
         "train/state.json",
     ]

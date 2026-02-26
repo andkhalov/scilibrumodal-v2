@@ -45,10 +45,11 @@ pip install -e ".[train]"
 python scripts/smoke_test.py --fast --cleanup
 ```
 
-The **scilibrumodal (v2)** combines mathematical statements, LaTeX formulas, and their rendered PNG representations from two independent sources:
+The **scilibrumodal (v2)** combines mathematical statements, LaTeX formulas, and their rendered PNG representations from three independent sources:
 
 - `Herald Statements` (`source = 0`)
 - `Atlas Statements` (`source = 1`)
+- `Mathlib Statements` (`source = 2`)
 
 Each sample contains multilingual natural-language descriptions, a formal statement, LaTeX/Markdown formulas, keyword lists, and a reference to an externally stored formula image.
 
@@ -56,7 +57,7 @@ This dataset is intended for training multimodal models capable of processing bo
 
 ---
 
-The **scilibrumodal (v2)** is constructed by merging two independent open mathematical corpora:
+The **scilibrumodal (v2)** is constructed by merging three independent open mathematical corpora:
 
 - **Herald**
   - GitHub: `https://github.com/torchkge/herald`
@@ -66,9 +67,14 @@ The **scilibrumodal (v2)** is constructed by merging two independent open mathem
   - GitHub: `https://github.com/opennetworkinglab/atlas`
   - HuggingFace: `https://huggingface.co/datasets/atlas`
 
-Representative methodological papers:  
-- *Herald: A Large-Scale Benchmark for Formal and Informal Mathematical Reasoning*  
+- **Mathlib**
+  - GitHub: `https://github.com/leanprover-community/mathlib4`
+  - HuggingFace: `https://huggingface.co/datasets/mathlib`
+
+Representative methodological papers:
+- *Herald: A Large-Scale Benchmark for Formal and Informal Mathematical Reasoning*
 - *Atlas: Multilingual Mathematical Text and Equation Dataset for Symbolic–Neural Learning*
+- *Mathlib: A Unified Library of Mathematics Formalized*
 
 ---
 
@@ -109,8 +115,9 @@ data/
 └── scilibrumodal-v2-data  
     │  
     ├── train/  
-    │   ├── data-00000-of-00002.arrow  
-    │   ├── data-00001-of-00002.arrow  
+    │   ├── data-00000-of-00003.arrow
+    │   ├── data-00001-of-00003.arrow
+    │   ├── data-00002-of-00003.arrow
     │   ├── dataset_info.json  
     │   └── state.json  
     │  
@@ -139,6 +146,7 @@ Do not open this dir from Windows of MacOS (to many files to manage)
 *Example:*
 `herald_statements_row303253.png`
 `atlas_statements_row12177.png`
+`mathlib_statements_row5042.png`
 
 
 ---
@@ -156,7 +164,7 @@ Each dataset entry contains:
 | `formula_md_illustration` | `string` | Alternative formula (fallback/option) |
 | `keywords_en` | `list[string]` | English keywords |
 | `keywords_ru` | `list[string]` | Russian keywords |
-| `source` | `int32` | `0 = Herald`, `1 = Atlas` |
+| `source` | `int32` | `0 = Herald`, `1 = Atlas`, `2 = Mathlib` |
 | `row_id` | `int64` | Row identifier inside the source table |
 
 The dataset does **not** store `img_path`.  
@@ -170,6 +178,7 @@ Image paths are reconstructed using `(source, row_id)`.
 SRC_ID2TABLE = {
     0: "herald_statements",
     1: "atlas_statements",
+    2: "mathlib_statements",
 }
 
 def get_image_path(row):
@@ -187,7 +196,7 @@ from PIL import Image
 import os
 
 OUT_DIR = "data/scilibrumodal-v2-data"
-SRC_ID2TABLE = {0: "herald_statements", 1: "atlas_statements"}
+SRC_ID2TABLE = {0: "herald_statements", 1: "atlas_statements", 2: "mathlib_statements"}
 
 def load_image(row):
     table = SRC_ID2TABLE[row["source"]]
