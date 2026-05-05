@@ -1,0 +1,56 @@
+{
+  "title": "SciLibModal v2: A Multimodal Dataset of Mathematical Objects",
+  "description": "A multimodal corpus of approximately 972,000 mathematical objects across five modalities (English text, Russian text, Lean 4 code, LaTeX notation, rendered formula images), built for training and evaluating multimodal contrastive models on formal mathematics.",
+  "upload_type": "dataset",
+  "license": "CC-BY-4.0",
+  "version": "2.0.0",
+  "language": "eng",
+  "access_right": "open",
+  "keywords": [
+    "multimodal dataset",
+    "mathematical objects",
+    "Mathlib",
+    "Lean 4",
+    "LaTeX",
+    "formula images",
+    "Russian translation",
+    "HERALD",
+    "ATLAS",
+    "contrastive learning"
+  ],
+  "creators": [
+    {
+      "name": "Khalov, Andrey P.",
+      "affiliation": "Moscow Institute of Physics and Technology (MIPT); Federal Research Center \"Computer Science and Control\" of the Russian Academy of Sciences",
+      "orcid": "0009-0005-4584-8245"
+    },
+    {
+      "name": "Ataeva, Olga M.",
+      "affiliation": "Federal Research Center \"Computer Science and Control\" of the Russian Academy of Sciences",
+      "orcid": "0000-0003-0367-5575"
+    },
+    {
+      "name": "Tuchkova, Natalia P.",
+      "affiliation": "Federal Research Center \"Computer Science and Control\" of the Russian Academy of Sciences",
+      "orcid": "0000-0001-5357-9640"
+    }
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/andkhalov/SciLibMath_v2",
+      "relation": "isReferencedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.20034395",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    }
+  ],
+  "communities": [
+    {
+      "identifier": "iswc"
+    }
+  ],
+  "notes": "Copyright (c) 2026 Andrey P. Khalov, Olga M. Ataeva, Natalia P. Tuchkova. Distributed under CC-BY-4.0 (see license field)."
+}
